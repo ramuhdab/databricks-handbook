@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Databricks Handbook — Zero to End-to-End Application</title>
+<meta name="description" content="A free, hands-on tutorial series: learn Databricks and build an end-to-end data pipeline + dashboard application.">
+<style>
+  :root{
+    --text:#242424; --text-light:#6b6b6b; --bg:#ffffff; --accent:#1a8917;
+    --accent-dark:#156d12; --border:#f2f2f2; --code-bg:#0d1117; --code-text:#e6edf3;
+    --callout-bg:#f7f9f7; --serif:Charter,Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --mono:'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--serif);color:var(--text);background:var(--bg);line-height:1.7}
+
+  /* ---- top nav ---- */
+  .topnav{position:sticky;top:0;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);z-index:100;backdrop-filter:blur(6px)}
+  .topnav-inner{max-width:1100px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px}
+  .logo{font-family:var(--sans);font-weight:800;font-size:20px;letter-spacing:-.5px;cursor:pointer;text-decoration:none;color:var(--text)}
+  .logo span{color:var(--accent)}
+  .nav-links{margin-left:auto;display:flex;gap:20px;font-family:var(--sans);font-size:14px}
+  .nav-links a{color:var(--text-light);text-decoration:none;cursor:pointer}
+  .nav-links a:hover{color:var(--text)}
+  #progressbar{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;z-index:200;transition:width .1s}
+
+  /* ---- layout ---- */
+  .page{display:none}
+  .page.active{display:block}
+  .container{max-width:680px;margin:0 auto;padding:0 24px}
+  .container-wide{max-width:1100px;margin:0 auto;padding:0 24px}
+
+  /* ---- hero ---- */
+  .hero{border-bottom:1px solid var(--border);background:linear-gradient(180deg,#fbfdfb 0%,#fff 100%)}
+  .hero-inner{max-width:1100px;margin:0 auto;padding:72px 24px 64px}
+  .hero h1{font-family:var(--sans);font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-1.5px;line-height:1.1;max-width:780px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p.sub{font-size:21px;color:var(--text-light);margin-top:20px;max-width:640px}
+  .hero .meta{font-family:var(--sans);font-size:14px;color:var(--text-light);margin-top:28px;display:flex;gap:18px;flex-wrap:wrap}
+  .btn{display:inline-block;font-family:var(--sans);font-size:16px;font-weight:600;background:var(--accent);color:#fff;padding:12px 28px;border-radius:99px;text-decoration:none;margin-top:32px;cursor:pointer;border:none}
+  .btn:hover{background:var(--accent-dark)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-left:10px}
+
+  /* ---- article cards (home) ---- */
+  .section-label{font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-light);margin:56px 0 8px}
+  .card-list{display:flex;flex-direction:column}
+  .card{display:flex;gap:24px;padding:28px 0;border-bottom:1px solid var(--border);cursor:pointer;align-items:flex-start}
+  .card:hover .card-title{text-decoration:underline}
+  .card-num{font-family:var(--sans);font-size:32px;font-weight:800;color:#e0e0e0;min-width:56px;line-height:1.2}
+  .card-body{flex:1}
+  .card-kicker{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--accent);margin-bottom:4px}
+  .card-title{font-family:var(--sans);font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.25;color:var(--text)}
+  .card-desc{font-size:16px;color:var(--text-light);margin-top:6px}
+  .card-meta{font-family:var(--sans);font-size:13px;color:var(--text-light);margin-top:10px;display:flex;align-items:center;gap:12px}
+  .card-check{font-family:var(--sans);font-size:13px;color:var(--accent);font-weight:600;display:none}
+  .card.done .card-check{display:inline}
+
+  /* ---- article pages ---- */
+  article{padding:56px 0 40px}
+  .kicker{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--accent);margin-bottom:10px}
+  article h1{font-family:var(--sans);font-size:clamp(30px,5vw,42px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin-bottom:14px}
+  .article-sub{font-size:20px;color:var(--text-light);margin-bottom:18px}
+  .byline{display:flex;align-items:center;gap:12px;font-family:var(--sans);font-size:14px;color:var(--text-light);padding:18px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:40px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff6b35,#e8402a);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;font-family:var(--sans)}
+  article h2{font-family:var(--sans);font-size:26px;font-weight:700;letter-spacing:-.4px;margin:48px 0 14px}
+  article h3{font-family:var(--sans);font-size:20px;font-weight:700;margin:36px 0 10px}
+  article p{font-size:19px;margin-bottom:22px}
+  article li{font-size:19px;margin-bottom:10px}
+  article ul,article ol{margin:0 0 22px 26px}
+  article a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  article strong{font-weight:700}
+  blockquote{border-left:3px solid var(--text);padding-left:20px;font-style:italic;font-size:21px;margin:28px 0;color:#444}
+
+  /* ---- code ---- */
+  pre{background:var(--code-bg);color:var(--code-text);font-family:var(--mono);font-size:14px;line-height:1.6;padding:20px;border-radius:8px;overflow-x:auto;margin:0 0 22px;position:relative}
+  code{font-family:var(--mono);font-size:.85em;background:#f2f2f2;padding:2px 6px;border-radius:4px}
+  pre code{background:none;padding:0;font-size:14px}
+  .codehead{font-family:var(--sans);font-size:12px;color:#8b949e;background:#161b22;padding:8px 20px;border-radius:8px 8px 0 0;margin-bottom:-22px;border-bottom:1px solid #30363d;display:flex;justify-content:space-between;align-items:center}
+  .codehead + pre{border-radius:0 0 8px 8px;margin-top:22px}
+  .copybtn{font-family:var(--sans);font-size:12px;color:#8b949e;background:none;border:1px solid #30363d;border-radius:6px;padding:2px 10px;cursor:pointer}
+  .copybtn:hover{color:#e6edf3}
+  .c-k{color:#ff7b72}.c-s{color:#a5d6ff}.c-f{color:#d2a8ff}.c-c{color:#8b949e;font-style:italic}.c-n{color:#79c0ff}
+
+  /* ---- callouts ---- */
+  .callout{background:var(--callout-bg);border:1px solid #e3ece3;border-radius:10px;padding:20px 24px;margin:0 0 22px;font-size:17px}
+  .callout .co-title{font-family:var(--sans);font-weight:700;font-size:14px;letter-spacing:.5px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .callout.warn{background:#fdf8f2;border-color:#f0e2cc}
+  .callout.warn .co-title{color:#b3610e}
+  .callout p:last-child{margin-bottom:0}
+  .callout p{font-size:17px;margin-bottom:10px}
+  .callout ul{margin-bottom:4px}
+  .callout li{font-size:17px}
+
+  /* ---- tables ---- */
+  table{width:100%;border-collapse:collapse;margin:0 0 24px;font-family:var(--sans);font-size:15px}
+  th{text-align:left;font-weight:700;border-bottom:2px solid var(--text);padding:10px 12px}
+  td{border-bottom:1px solid var(--border);padding:10px 12px;vertical-align:top}
+  tr:hover td{background:#fafafa}
+
+  /* ---- checklist ---- */
+  .lab{border:1px solid #e0e0e0;border-radius:12px;padding:26px 28px;margin:0 0 26px;background:#fcfcfc}
+  .lab-title{font-family:var(--sans);font-weight:800;font-size:15px;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .lab-title::before{content:"🧪"}
+
+  /* ---- prev/next ---- */
+  .pager{display:flex;gap:16px;margin:56px 0 72px;font-family:var(--sans)}
+  .pager a{flex:1;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;text-decoration:none;color:var(--text)}
+  .pager a:hover{border-color:var(--accent)}
+  .pager .dir{font-size:13px;color:var(--text-light);margin-bottom:4px}
+  .pager .ttl{font-weight:700;font-size:16px}
+  .pager a.next{text-align:right}
+  .markdone{font-family:var(--sans);margin:40px 0 0;text-align:center}
+  .markdone button{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--accent);background:#f2f9f2;border:1px solid #cfe6cf;border-radius:99px;padding:10px 24px;cursor:pointer}
+  .markdone button.done{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  footer{border-top:1px solid var(--border);margin-top:0;padding:40px 24px;text-align:center;font-family:var(--sans);font-size:14px;color:var(--text-light)}
+  footer a{color:var(--accent)}
+
+  @media(max-width:640px){
+    .card{gap:14px}.card-num{min-width:36px;font-size:24px}
+    article p,article li{font-size:18px}
+    .pager{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div id="progressbar"></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a class="logo" onclick="go('home')">databricks<span>.</span>handbook</a>
+    <div class="nav-links">
+      <a onclick="go('home')">Curriculum</a>
+      <a onclick="go('ch8')">The Project</a>
+      <a onclick="go('ch9')">Resources</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HOME ================= -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Learn Databricks by building <em>one real application</em>, end to end.</h1>
+      <p class="sub">A free, hands-on tutorial series for engineers. Nine chapters that take you from a blank workspace to a production-style lakehouse: ingestion → medallion pipeline → orchestration → live dashboard. No credit card, no cluster bills — everything runs on Databricks Free Edition.</p>
+      <div class="meta">
+        <span>📚 9 chapters</span><span>⏱ ~12–15 hours total</span><span>💸 100% free</span><span>🗓 Updated July 2026</span>
+      </div>
+      <div>
+        <a class="btn" onclick="go('ch1')">Start Chapter 1</a>
+        <a class="btn ghost" onclick="go('ch8')">Jump to the capstone</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <p class="section-label">How this series works</p>
+    <p style="font-size:19px;color:var(--text-light);margin-bottom:8px">Every chapter has two halves: <strong style="color:var(--text)">concepts</strong> (what the thing is and why it exists) and a <strong style="color:var(--text)">lab</strong> (you build a piece of the capstone project). By Chapter 8 the pieces snap together into a complete application. Chapters marked ✅ are tracked in your browser.</p>
+
+    <p class="section-label">The curriculum</p>
+    <div class="card-list" id="cards"></div>
+
+    <p class="section-label">What you'll have built by the end</p>
+    <p style="font-size:19px;margin-bottom:16px">A <strong>NYC Taxi Analytics Platform</strong>: raw trip data lands in cloud storage, Auto Loader ingests it incrementally into a Bronze table, a Lakeflow Declarative Pipeline cleans and enriches it through Silver into Gold aggregates with data-quality expectations enforced, a Lakeflow Job orchestrates the whole thing on a schedule, and an AI/BI dashboard (with a Genie natural-language space) serves insights to end users. Governance for every object is handled by Unity Catalog.</p>
+    <pre style="margin-bottom:56px"><code>┌─────────┐   ┌────────────┐   ┌─────────────────────────────┐   ┌──────────────┐
+│ Raw CSV │ → │ Auto Loader│ → │ Lakeflow Declarative Pipeline│ → │ AI/BI        │
+│ (Volume)│   │ (streaming)│   │ Bronze → Silver → Gold       │   │ Dashboard    │
+└─────────┘   └────────────┘   │ + data quality expectations  │   │ + Genie      │
+                               └─────────────────────────────┘   └──────────────┘
+                    all governed by Unity Catalog · scheduled by Lakeflow Jobs</code></pre>
+  </div>
+</div>
+
+<!-- ================= CHAPTER 1 ================= -->
+<div class="page" id="page-ch1">
+<div class="container"><article>
+  <div class="kicker">Part 1 · Setup</div>
+  <h1>Your Free Lakehouse in 10 Minutes</h1>
+  <p class="article-sub">Sign up for Databricks Free Edition, learn your way around the workspace, and run your first serverless query.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 1 · 30 min · hands-on</div></div>
+
+  <h2>Why Free Edition changes everything</h2>
+  <p>Until mid-2025, learning Databricks meant either a 14-day trial tied to a cloud account or the very limited Community Edition. Both are gone as the default path. <strong>Databricks Free Edition</strong> — announced at Data + AI Summit 2025 — is a permanently free workspace with <em>serverless compute</em> and default storage built in. You don't configure clusters, you don't pay a cloud provider, and it never expires. It replaced Community Edition, which was retired in 2025.</p>
+  <p>For this series that matters for one reason: <strong>everything you build in the next eight chapters runs on it</strong> — notebooks, SQL warehouses, Lakeflow pipelines, jobs, dashboards, Genie, even model serving.</p>
+
+  <div class="callout">
+    <div class="co-title">Know the limits</div>
+    <p>Free Edition is for learning and personal projects, not production. Compute is serverless-only with modest quotas, and some enterprise features (custom clusters, some admin controls) are unavailable. None of that affects this tutorial.</p>
+  </div>
+
+  <h2>Step 1 — Sign up</h2>
+  <ol>
+    <li>Go to the <a href="https://login.databricks.com/signup" target="_blank">Free Edition signup page</a> (or via the <a href="https://www.databricks.com/learn/free-edition" target="_blank">Free Edition landing page</a>).</li>
+    <li>Sign up with Google, Microsoft, or email. <strong>Do not</strong> pick the "for work" trial — you want Free Edition.</li>
+    <li>Databricks provisions a workspace for you automatically (takes ~1 minute). Bookmark the workspace URL it gives you.</li>
+  </ol>
+  <p>Full official instructions: <a href="https://docs.databricks.com/aws/en/getting-started/free-edition" target="_blank">Sign up for Databricks Free Edition</a>.</p>
+
+  <h2>Step 2 — The 5-minute workspace tour</h2>
+  <p>The left sidebar is your map. The items you'll use constantly in this series:</p>
+  <table>
+    <tr><th>Sidebar item</th><th>What it is</th><th>Used in</th></tr>
+    <tr><td><strong>Workspace</strong></td><td>Folder tree for notebooks, files, and pipelines you create</td><td>Everywhere</td></tr>
+    <tr><td><strong>Catalog</strong></td><td>Unity Catalog explorer — every table, volume, and schema you own</td><td>Ch 2+</td></tr>
+    <tr><td><strong>SQL Editor</strong></td><td>Run SQL against a serverless SQL warehouse</td><td>Ch 1, 7</td></tr>
+    <tr><td><strong>Jobs &amp; Pipelines</strong></td><td>Lakeflow: declarative pipelines and scheduled jobs</td><td>Ch 5, 6</td></tr>
+    <tr><td><strong>Dashboards</strong></td><td>AI/BI dashboards</td><td>Ch 7</td></tr>
+    <tr><td><strong>Genie</strong></td><td>Natural-language spaces over your data</td><td>Ch 7</td></tr>
+  </table>
+
+  <h2>Step 3 — Run your first query</h2>
+  <p>Free Edition ships with a <code>samples</code> catalog that includes NYC taxi data — the dataset our capstone is built on. Open the <strong>SQL Editor</strong>, make sure a serverless SQL warehouse is selected (top right), and run:</p>
+  <div class="codehead"><span>SQL Editor</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">SELECT</span>
+  date_trunc(<span class="c-s">'HOUR'</span>, tpep_pickup_datetime) <span class="c-k">AS</span> pickup_hour,
+  count(*)                                  <span class="c-k">AS</span> trips,
+  round(avg(trip_distance), <span class="c-n">2</span>)              <span class="c-k">AS</span> avg_miles,
+  round(avg(fare_amount), <span class="c-n">2</span>)                <span class="c-k">AS</span> avg_fare
+<span class="c-k">FROM</span> samples.nyctaxi.trips
+<span class="c-k">GROUP BY</span> <span class="c-n">1</span>
+<span class="c-k">ORDER BY</span> <span class="c-n">1</span>
+<span class="c-k">LIMIT</span> <span class="c-n">100</span>;</code></pre>
+  <p>Results appear in seconds — no cluster to start. That's serverless: Databricks manages the compute pool; you just run code. Notice the three-part name <code>samples.nyctaxi.trips</code> — that's Unity Catalog's <code>catalog.schema.table</code> addressing, which Chapter 2 unpacks.</p>
+
+  <h2>Step 4 — Run your first notebook</h2>
+  <p>Click <strong>+ New → Notebook</strong>. Notebooks are polyglot: each cell can be Python, SQL, Scala, or R (switch with the language dropdown or <code>%sql</code> magic). Paste this into a Python cell and run it (Shift+Enter):</p>
+  <div class="codehead"><span>Notebook · Python</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code>df = spark.table(<span class="c-s">"samples.nyctaxi.trips"</span>)
+<span class="c-f">print</span>(<span class="c-s">f"Rows: </span>{df.count()<span class="c-s">:,}"</span>)
+display(df.limit(<span class="c-n">10</span>))   <span class="c-c"># display() gives an interactive, sortable table</span></code></pre>
+  <p>Two Databricks-isms to note: <code>spark</code> is pre-created (no <code>SparkSession.builder</code> boilerplate), and <code>display()</code> renders rich interactive output including one-click charts.</p>
+
+  <div class="lab">
+    <div class="lab-title">Lab checkpoint</div>
+    <ul>
+      <li>You have a Free Edition workspace and can log in.</li>
+      <li>You ran a SQL query against <code>samples.nyctaxi.trips</code>.</li>
+      <li>You created a notebook and ran a Python cell with <code>display()</code>.</li>
+    </ul>
+  </div>
+
+  <h2>Go deeper (optional)</h2>
+  <ul>
+    <li><a href="https://docs.databricks.com/aws/en/getting-started/" target="_blank">Official Get Started guides</a> — short role-based tutorials.</li>
+    <li><a href="https://www.databricks.com/learn/training/home" target="_blank">Databricks Academy</a> — free self-paced courses; create an account now, you'll use it in Chapter 9.</li>
+  </ul>
+
+  <div class="markdone"><button onclick="toggleDone('ch1',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('home')"><div class="dir">← Back</div><div class="ttl">Curriculum</div></a>
+    <a class="next" onclick="go('ch2')"><div class="dir">Next →</div><div class="ttl">The Lakehouse, Delta Lake &amp; Unity Catalog</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 2 ================= -->
+<div class="page" id="page-ch2">
+<div class="container"><article>
+  <div class="kicker">Part 2 · Foundations</div>
+  <h1>The Lakehouse, Delta Lake &amp; Unity Catalog</h1>
+  <p class="article-sub">Three ideas everything else is built on. Get these and the rest of Databricks is just UI.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 2 · 90 min · concepts + hands-on</div></div>
+
+  <h2>Idea 1 — The lakehouse</h2>
+  <p>Data warehouses give you ACID transactions, governance, and fast SQL — but on proprietary storage that's expensive and bad at unstructured data. Data lakes give you cheap open storage for anything — but no transactions, no enforcement, and "eventual correctness." The <strong>lakehouse</strong> is the bet that you can get warehouse guarantees <em>directly on lake storage</em> by putting a smart table format (Delta Lake) and a governance layer (Unity Catalog) on top of open files.</p>
+  <blockquote>One copy of the data, open formats, every workload — SQL, ETL, streaming, ML — on top of it. That's the whole pitch.</blockquote>
+
+  <h2>Idea 2 — Delta Lake</h2>
+  <p>A Delta table is just <strong>Parquet files plus a transaction log</strong> (<code>_delta_log/</code>, ordered JSON commits). Since you know Spark, the log is the interesting part — it's what turns dumb files into a real table:</p>
+  <ul>
+    <li><strong>ACID transactions</strong> — writers commit atomically to the log; readers see a consistent snapshot. Concurrent writers use optimistic concurrency.</li>
+    <li><strong>Time travel</strong> — every commit is a version you can query or restore.</li>
+    <li><strong>Schema enforcement &amp; evolution</strong> — writes that don't match the schema fail (or evolve it explicitly with <code>mergeSchema</code>).</li>
+    <li><strong>DML</strong> — <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE INTO</code> on files in object storage.</li>
+    <li><strong>Change data feed, streaming source/sink</strong> — the same table serves batch and streaming.</li>
+  </ul>
+  <p>Try the internals yourself in a notebook:</p>
+  <div class="codehead"><span>Notebook · SQL</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">CREATE TABLE</span> main.default.demo (id <span class="c-k">INT</span>, name <span class="c-k">STRING</span>);
+<span class="c-k">INSERT INTO</span> main.default.demo <span class="c-k">VALUES</span> (<span class="c-n">1</span>, <span class="c-s">'alpha'</span>), (<span class="c-n">2</span>, <span class="c-s">'beta'</span>);
+<span class="c-k">UPDATE</span> main.default.demo <span class="c-k">SET</span> name = <span class="c-s">'gamma'</span> <span class="c-k">WHERE</span> id = <span class="c-n">2</span>;
+
+<span class="c-c">-- every commit is a version:</span>
+<span class="c-k">DESCRIBE HISTORY</span> main.default.demo;
+
+<span class="c-c">-- time travel: read the table as it was before the UPDATE</span>
+<span class="c-k">SELECT</span> * <span class="c-k">FROM</span> main.default.demo <span class="c-k">VERSION AS OF</span> <span class="c-n">1</span>;
+
+<span class="c-c">-- and roll back for real if needed:</span>
+<span class="c-k">RESTORE TABLE</span> main.default.demo <span class="c-k">TO VERSION AS OF</span> <span class="c-n">1</span>;</code></pre>
+
+  <h3>Performance: liquid clustering &gt; partitioning</h3>
+  <p>Classic advice was "partition by date." Modern advice on Databricks: <strong>don't partition; use liquid clustering</strong>. It replaces both Hive-style partitioning and <code>ZORDER</code>, handles skew and changing patterns, and can even pick keys for you:</p>
+  <div class="codehead"><span>SQL</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">CREATE TABLE</span> trips_clustered
+<span class="c-k">CLUSTER BY</span> AUTO            <span class="c-c">-- let Databricks choose clustering keys</span>
+<span class="c-k">AS SELECT</span> * <span class="c-k">FROM</span> samples.nyctaxi.trips;
+
+<span class="c-k">OPTIMIZE</span> trips_clustered;  <span class="c-c">-- compacts small files, applies clustering</span></code></pre>
+  <p>Also enabled by default on new tables: <strong>predictive optimization</strong>, where Databricks runs <code>OPTIMIZE</code>/<code>VACUUM</code> for you. Reference: <a href="https://docs.databricks.com/aws/en/delta/" target="_blank">Delta Lake on Databricks</a> and <a href="https://docs.databricks.com/aws/en/delta/clustering" target="_blank">liquid clustering docs</a>.</p>
+
+  <h2>Idea 3 — Unity Catalog</h2>
+  <p>Unity Catalog (UC) is the governance layer: one place that answers <em>what data exists, who can touch it, and where it came from</em>. Every object lives in a three-level namespace:</p>
+  <pre><code>catalog . schema . object
+  │         │        └─ tables, views, volumes, functions, models
+  │         └─ logical grouping (like a database)
+  └─ top-level isolation boundary (e.g. dev / prod, or per-team)</code></pre>
+  <ul>
+    <li><strong>Tables</strong> — managed (UC owns the files; preferred) or external.</li>
+    <li><strong>Volumes</strong> — governed storage for <em>non-tabular</em> files (CSVs, images, models). This is where you'll land raw files in Chapter 3.</li>
+    <li><strong>Grants</strong> — standard SQL: <code>GRANT SELECT ON TABLE ... TO ...</code>.</li>
+    <li><strong>Lineage</strong> — UC auto-captures table/column lineage across notebooks, pipelines, and dashboards. Open any table in <strong>Catalog Explorer</strong> → Lineage tab.</li>
+  </ul>
+  <p>Reference: <a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/" target="_blank">What is Unity Catalog?</a></p>
+
+  <div class="lab">
+    <div class="lab-title">Lab — set up the capstone's home</div>
+    <p>Create the namespace the rest of the series will use. In the SQL Editor:</p>
+    <div class="codehead"><span>SQL</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="c-k">CREATE SCHEMA IF NOT EXISTS</span> main.taxi_project;
+<span class="c-k">CREATE VOLUME IF NOT EXISTS</span> main.taxi_project.raw_data;
+
+<span class="c-c">-- confirm in Catalog Explorer: main → taxi_project → Volumes → raw_data</span></code></pre>
+    <p>Then run the Delta internals demo above, check <code>DESCRIBE HISTORY</code> output, and find your <code>demo</code> table's lineage tab in Catalog Explorer.</p>
+  </div>
+
+  <div class="markdone"><button onclick="toggleDone('ch2',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch1')"><div class="dir">← Previous</div><div class="ttl">Your Free Lakehouse in 10 Minutes</div></a>
+    <a class="next" onclick="go('ch3')"><div class="dir">Next →</div><div class="ttl">Getting Data In</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 3 ================= -->
+<div class="page" id="page-ch3">
+<div class="container"><article>
+  <div class="kicker">Part 3 · Ingestion</div>
+  <h1>Getting Data In: Volumes, Auto Loader &amp; Lakeflow Connect</h1>
+  <p class="article-sub">Every pipeline starts with landing data. Here you build the Bronze entry point of the capstone.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 3 · 75 min · hands-on</div></div>
+
+  <h2>The ingestion menu</h2>
+  <table>
+    <tr><th>Method</th><th>Best for</th><th>Verdict for us</th></tr>
+    <tr><td><strong>UI upload</strong></td><td>One-off small files</td><td>Fine for seeding demo data</td></tr>
+    <tr><td><code>COPY INTO</code></td><td>Idempotent batch loads via SQL</td><td>Good, but superseded below</td></tr>
+    <tr><td><strong>Auto Loader</strong> (<code>cloudFiles</code>)</td><td>Incremental file ingestion — detects new files, tracks state, scales to millions</td><td><strong>Our choice</strong> — the standard answer</td></tr>
+    <tr><td><strong>Lakeflow Connect</strong></td><td>Managed connectors for SaaS &amp; databases (Salesforce, SQL Server, ServiceNow…)</td><td>Know it exists; enterprise-oriented</td></tr>
+  </table>
+  <p>Reference: <a href="https://docs.databricks.com/aws/en/ingestion/" target="_blank">Ingest data into a Databricks lakehouse</a>.</p>
+
+  <h2>Auto Loader in one paragraph</h2>
+  <p>Auto Loader is a Structured Streaming source (<code>format("cloudFiles")</code>) that watches a directory, ingests only <em>new</em> files, and checkpoints exactly-once progress. Because it's a stream you can run it continuously <em>or</em> as an incremental batch with <code>trigger(availableNow=True)</code> — same code, scheduled like a batch job. It also infers and <strong>evolves schema</strong>, quarantining surprises in a <code>_rescued_data</code> column instead of failing your pipeline.</p>
+
+  <div class="lab">
+    <div class="lab-title">Lab — land raw files and ingest to Bronze</div>
+    <p><strong>1. Get sample data into your volume.</strong> In a notebook, export a slice of the samples dataset as CSV files to simulate raw file drops:</p>
+    <div class="codehead"><span>Notebook · Python</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code>VOL = <span class="c-s">"/Volumes/main/taxi_project/raw_data"</span>
+
+(spark.table(<span class="c-s">"samples.nyctaxi.trips"</span>)
+   .limit(<span class="c-n">20000</span>)
+   .repartition(<span class="c-n">4</span>)                <span class="c-c"># 4 files, like 4 daily drops</span>
+   .write.mode(<span class="c-s">"overwrite"</span>)
+   .option(<span class="c-s">"header"</span>, <span class="c-k">True</span>)
+   .csv(f<span class="c-s">"{VOL}/trips_csv"</span>))</code></pre>
+    <p><strong>2. Ingest with Auto Loader.</strong></p>
+    <div class="codehead"><span>Notebook · Python</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code>CKPT = f<span class="c-s">"{VOL}/_checkpoints/bronze_trips"</span>
+
+(spark.readStream
+   .format(<span class="c-s">"cloudFiles"</span>)
+   .option(<span class="c-s">"cloudFiles.format"</span>, <span class="c-s">"csv"</span>)
+   .option(<span class="c-s">"cloudFiles.schemaLocation"</span>, CKPT)   <span class="c-c"># schema inference + evolution state</span>
+   .option(<span class="c-s">"header"</span>, <span class="c-s">"true"</span>)
+   .load(f<span class="c-s">"{VOL}/trips_csv"</span>)
+   .writeStream
+   .option(<span class="c-s">"checkpointLocation"</span>, CKPT)
+   .trigger(availableNow=<span class="c-k">True</span>)                  <span class="c-c"># process all new files, then stop</span>
+   .toTable(<span class="c-s">"main.taxi_project.bronze_trips"</span>))</code></pre>
+    <p><strong>3. Prove incrementality.</strong> Re-run the ingest cell — zero rows processed (nothing new). Write one more CSV into the folder, run again — only that file lands. That state lives in the checkpoint, not your code.</p>
+    <div class="codehead"><span>SQL check</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="c-k">SELECT</span> count(*) <span class="c-k">FROM</span> main.taxi_project.bronze_trips;</code></pre>
+  </div>
+
+  <div class="callout">
+    <div class="co-title">Bronze layer rules</div>
+    <ul>
+      <li>Keep it <strong>raw</strong> — no business logic, minimal casting. Bronze is your replayable source of truth.</li>
+      <li>Add provenance: <code>_metadata.file_path</code> and an ingest timestamp (we'll do this in the Ch 5 pipeline).</li>
+      <li>Never delete Bronze history casually — it's what lets you rebuild Silver/Gold from scratch.</li>
+    </ul>
+  </div>
+
+  <p>Reference: <a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/" target="_blank">Auto Loader docs</a> · <a href="https://www.databricks.com/training/catalog/data-ingestion-with-lakeflow-connect-1808" target="_blank">Academy: Data Ingestion with Lakeflow Connect</a> (free course).</p>
+
+  <div class="markdone"><button onclick="toggleDone('ch3',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch2')"><div class="dir">← Previous</div><div class="ttl">Lakehouse, Delta &amp; Unity Catalog</div></a>
+    <a class="next" onclick="go('ch4')"><div class="dir">Next →</div><div class="ttl">Spark &amp; the Medallion Architecture</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 4 ================= -->
+<div class="page" id="page-ch4">
+<div class="container"><article>
+  <div class="kicker">Part 4 · Transformation</div>
+  <h1>Spark on Databricks &amp; the Medallion Architecture</h1>
+  <p class="article-sub">You know Spark. This chapter is about what's different on Databricks — and how to structure transformations so they stay maintainable.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 4 · 90 min · concepts + hands-on</div></div>
+
+  <h2>Spark, Databricks-flavored</h2>
+  <p>Databricks runs standard Apache Spark APIs, but the runtime and tooling differ from OSS in ways worth knowing:</p>
+  <ul>
+    <li><strong>Photon</strong> — a native C++ vectorized engine under the DataFrame/SQL API. Same code, often several times faster. On serverless it's just on.</li>
+    <li><strong>Serverless compute</strong> — no cluster sizing or tuning knobs; Databricks autoscales. (On paid classic compute you'd still size clusters.)</li>
+    <li><strong>Pre-wired session</strong> — <code>spark</code>, <code>display()</code>, <code>dbutils</code> (filesystem, secrets, widgets) are ambient in notebooks.</li>
+    <li><strong>Everything reads/writes UC tables</strong> — prefer <code>spark.table("cat.schema.t")</code> and <code>saveAsTable</code> over path-based IO.</li>
+    <li><strong>Spark Connect</strong> under the hood means your notebook is a thin client — restarts are fast and state is cheap.</li>
+  </ul>
+
+  <h2>The medallion architecture, properly understood</h2>
+  <p>Medallion is not a rule that you must have exactly three tables. It's a <strong>contract about guarantees at each stage</strong>:</p>
+  <table>
+    <tr><th>Layer</th><th>Guarantee</th><th>Typical operations</th></tr>
+    <tr><td>🥉 <strong>Bronze</strong></td><td>"Everything that arrived, as it arrived, replayable"</td><td>Append-only ingestion, provenance columns</td></tr>
+    <tr><td>🥈 <strong>Silver</strong></td><td>"Clean, deduplicated, typed, conformed — trustworthy rows"</td><td>Casts, filters, dedup, joins to reference data, quality rules</td></tr>
+    <tr><td>🥇 <strong>Gold</strong></td><td>"Business-level aggregates, shaped for consumption"</td><td>Aggregations, dimensional models, metrics tables</td></tr>
+  </table>
+  <p>Two design habits that pay off: <strong>each layer only reads from the layer below</strong> (no Gold reading raw files), and <strong>Silver fixes data problems, Gold answers business questions</strong> — don't mix the two. Reference: <a href="https://docs.databricks.com/aws/en/lakehouse/medallion" target="_blank">Medallion architecture docs</a>.</p>
+
+  <h2>Sketching our transformations</h2>
+  <p>Before automating in Chapter 5, prototype the logic interactively — this is the actual workflow professionals use: notebook first, pipeline second.</p>
+  <div class="codehead"><span>Notebook · Python — Silver prototype</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">from</span> pyspark.sql <span class="c-k">import</span> functions <span class="c-k">as</span> F
+
+bronze = spark.table(<span class="c-s">"main.taxi_project.bronze_trips"</span>)
+
+silver = (bronze
+  .select(
+    F.col(<span class="c-s">"tpep_pickup_datetime"</span>).cast(<span class="c-s">"timestamp"</span>).alias(<span class="c-s">"pickup_ts"</span>),
+    F.col(<span class="c-s">"tpep_dropoff_datetime"</span>).cast(<span class="c-s">"timestamp"</span>).alias(<span class="c-s">"dropoff_ts"</span>),
+    F.col(<span class="c-s">"trip_distance"</span>).cast(<span class="c-s">"double"</span>),
+    F.col(<span class="c-s">"fare_amount"</span>).cast(<span class="c-s">"double"</span>),
+    F.col(<span class="c-s">"pickup_zip"</span>).cast(<span class="c-s">"int"</span>),
+    F.col(<span class="c-s">"dropoff_zip"</span>).cast(<span class="c-s">"int"</span>))
+  .filter(<span class="c-s">"trip_distance &gt; 0 AND fare_amount &gt; 0"</span>)
+  .filter(<span class="c-s">"dropoff_ts &gt; pickup_ts"</span>)
+  .withColumn(<span class="c-s">"trip_minutes"</span>,
+      F.round((F.unix_timestamp(<span class="c-s">"dropoff_ts"</span>) - F.unix_timestamp(<span class="c-s">"pickup_ts"</span>)) / <span class="c-n">60</span>, <span class="c-n">1</span>))
+  .dropDuplicates([<span class="c-s">"pickup_ts"</span>, <span class="c-s">"dropoff_ts"</span>, <span class="c-s">"pickup_zip"</span>, <span class="c-s">"fare_amount"</span>]))
+
+display(silver.limit(<span class="c-n">10</span>))</code></pre>
+
+  <div class="codehead"><span>Notebook · Python — Gold prototype</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code>gold = (silver
+  .groupBy(F.date_trunc(<span class="c-s">"HOUR"</span>, <span class="c-s">"pickup_ts"</span>).alias(<span class="c-s">"pickup_hour"</span>))
+  .agg(F.count(<span class="c-s">"*"</span>).alias(<span class="c-s">"trips"</span>),
+       F.round(F.avg(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"avg_fare"</span>),
+       F.round(F.avg(<span class="c-s">"trip_distance"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"avg_miles"</span>),
+       F.round(F.sum(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"revenue"</span>)))
+
+display(gold.orderBy(<span class="c-s">"pickup_hour"</span>))</code></pre>
+
+  <div class="callout">
+    <div class="co-title">Don't productionize this notebook</div>
+    <p>You <em>could</em> chain these into scheduled notebook jobs with <code>saveAsTable</code> — plenty of teams do. But you'd own dependency ordering, retries, incremental logic, and quality checks yourself. Chapter 5 shows the declarative way, where the platform owns all four.</p>
+  </div>
+
+  <div class="lab">
+    <div class="lab-title">Lab checkpoint</div>
+    <ul>
+      <li>Silver prototype runs and row count is <em>lower</em> than Bronze (filters + dedup working).</li>
+      <li>Gold prototype shows hourly trips/revenue.</li>
+      <li>Try <code>display()</code>'s chart button on the Gold output — sneak preview of Chapter 7.</li>
+    </ul>
+  </div>
+
+  <div class="markdone"><button onclick="toggleDone('ch4',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch3')"><div class="dir">← Previous</div><div class="ttl">Getting Data In</div></a>
+    <a class="next" onclick="go('ch5')"><div class="dir">Next →</div><div class="ttl">Lakeflow Declarative Pipelines</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 5 ================= -->
+<div class="page" id="page-ch5">
+<div class="container"><article>
+  <div class="kicker">Part 5 · Pipelines</div>
+  <h1>Lakeflow Declarative Pipelines</h1>
+  <p class="article-sub">Formerly Delta Live Tables (DLT). Declare <em>what</em> your tables are; Databricks figures out <em>how</em> to build, order, incrementalize, and monitor them.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 5 · 2 hrs · the heart of the series</div></div>
+
+  <h2>Naming, first</h2>
+  <p>At Data + AI Summit 2025, Databricks folded Delta Live Tables into <strong>Lakeflow</strong> — its unified data engineering suite — and renamed it <strong>Lakeflow (Spark) Declarative Pipelines</strong>. The core was also donated to Apache Spark as <em>Spark Declarative Pipelines</em>. Older blog posts say "DLT"; the docs now say Lakeflow/SDP. Same concept. Lakeflow has three pillars: <strong>Connect</strong> (ingestion, Ch 3), <strong>Declarative Pipelines</strong> (this chapter), <strong>Jobs</strong> (Ch 6).</p>
+
+  <h2>The mental model</h2>
+  <p>Instead of writing imperative jobs ("read X, transform, write Y, then run the next job"), you declare datasets and their definitions. The engine builds the dependency DAG, provisions compute, runs things in order, handles retries and incremental processing, and tracks quality. Two dataset types matter:</p>
+  <ul>
+    <li><strong>Streaming tables</strong> — for ingestion and incremental append processing. Each source row is processed exactly once. Perfect for Bronze/Silver.</li>
+    <li><strong>Materialized views</strong> — precomputed results that Databricks refreshes <em>incrementally when possible</em>. Perfect for Gold aggregates.</li>
+  </ul>
+
+  <h2>Expectations: data quality as code</h2>
+  <p>Expectations are declarative constraints with a policy: <code>warn</code> (record violations in metrics), <code>drop</code> (discard bad rows), or <code>fail</code> (abort the update). Violation counts land in the pipeline's event log — auditable quality metrics for free.</p>
+
+  <h2>The capstone pipeline, complete</h2>
+  <p>This is the real thing — the code you'll deploy in Chapter 8. Read it now, understand every line:</p>
+  <div class="codehead"><span>pipeline · transformations.py</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">from</span> pyspark <span class="c-k">import</span> pipelines <span class="c-k">as</span> dp
+<span class="c-k">from</span> pyspark.sql <span class="c-k">import</span> functions <span class="c-k">as</span> F
+
+RAW = <span class="c-s">"/Volumes/main/taxi_project/raw_data/trips_csv"</span>
+
+<span class="c-c"># ---------- BRONZE: streaming ingestion via Auto Loader ----------</span>
+<span class="c-f">@dp.table</span>(name=<span class="c-s">"bronze_trips_dp"</span>,
+          comment=<span class="c-s">"Raw taxi trips ingested incrementally from volume"</span>)
+<span class="c-k">def</span> <span class="c-f">bronze</span>():
+    <span class="c-k">return</span> (spark.readStream.format(<span class="c-s">"cloudFiles"</span>)
+        .option(<span class="c-s">"cloudFiles.format"</span>, <span class="c-s">"csv"</span>)
+        .option(<span class="c-s">"header"</span>, <span class="c-s">"true"</span>)
+        .load(RAW)
+        .withColumn(<span class="c-s">"_ingested_at"</span>, F.current_timestamp())
+        .withColumn(<span class="c-s">"_source_file"</span>, F.col(<span class="c-s">"_metadata.file_path"</span>)))
+
+<span class="c-c"># ---------- SILVER: clean, typed, quality-enforced ----------</span>
+<span class="c-f">@dp.table</span>(name=<span class="c-s">"silver_trips_dp"</span>, comment=<span class="c-s">"Validated trips"</span>)
+<span class="c-f">@dp.expect_or_drop</span>(<span class="c-s">"positive_distance"</span>, <span class="c-s">"trip_distance &gt; 0"</span>)
+<span class="c-f">@dp.expect_or_drop</span>(<span class="c-s">"positive_fare"</span>,     <span class="c-s">"fare_amount &gt; 0"</span>)
+<span class="c-f">@dp.expect_or_drop</span>(<span class="c-s">"valid_duration"</span>,    <span class="c-s">"dropoff_ts &gt; pickup_ts"</span>)
+<span class="c-f">@dp.expect</span>(<span class="c-s">"reasonable_fare"</span>, <span class="c-s">"fare_amount &lt; 500"</span>)   <span class="c-c"># warn only</span>
+<span class="c-k">def</span> <span class="c-f">silver</span>():
+    <span class="c-k">return</span> (spark.readStream.table(<span class="c-s">"bronze_trips_dp"</span>)
+        .select(
+            F.col(<span class="c-s">"tpep_pickup_datetime"</span>).cast(<span class="c-s">"timestamp"</span>).alias(<span class="c-s">"pickup_ts"</span>),
+            F.col(<span class="c-s">"tpep_dropoff_datetime"</span>).cast(<span class="c-s">"timestamp"</span>).alias(<span class="c-s">"dropoff_ts"</span>),
+            F.col(<span class="c-s">"trip_distance"</span>).cast(<span class="c-s">"double"</span>),
+            F.col(<span class="c-s">"fare_amount"</span>).cast(<span class="c-s">"double"</span>),
+            F.col(<span class="c-s">"pickup_zip"</span>).cast(<span class="c-s">"int"</span>),
+            F.col(<span class="c-s">"dropoff_zip"</span>).cast(<span class="c-s">"int"</span>))
+        .withColumn(<span class="c-s">"trip_minutes"</span>,
+            F.round((F.unix_timestamp(<span class="c-s">"dropoff_ts"</span>)
+                   - F.unix_timestamp(<span class="c-s">"pickup_ts"</span>)) / <span class="c-n">60</span>, <span class="c-n">1</span>)))
+
+<span class="c-c"># ---------- GOLD: business aggregates as materialized views ----------</span>
+<span class="c-f">@dp.materialized_view</span>(name=<span class="c-s">"gold_hourly_stats"</span>,
+                      comment=<span class="c-s">"Hourly trip KPIs for the dashboard"</span>)
+<span class="c-k">def</span> <span class="c-f">gold_hourly</span>():
+    <span class="c-k">return</span> (spark.read.table(<span class="c-s">"silver_trips_dp"</span>)
+        .groupBy(F.date_trunc(<span class="c-s">"HOUR"</span>, <span class="c-s">"pickup_ts"</span>).alias(<span class="c-s">"pickup_hour"</span>))
+        .agg(F.count(<span class="c-s">"*"</span>).alias(<span class="c-s">"trips"</span>),
+             F.round(F.avg(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"avg_fare"</span>),
+             F.round(F.avg(<span class="c-s">"trip_distance"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"avg_miles"</span>),
+             F.round(F.sum(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"revenue"</span>)))
+
+<span class="c-f">@dp.materialized_view</span>(name=<span class="c-s">"gold_zone_stats"</span>,
+                      comment=<span class="c-s">"Pickup-zip KPIs for the dashboard"</span>)
+<span class="c-k">def</span> <span class="c-f">gold_zones</span>():
+    <span class="c-k">return</span> (spark.read.table(<span class="c-s">"silver_trips_dp"</span>)
+        .groupBy(<span class="c-s">"pickup_zip"</span>)
+        .agg(F.count(<span class="c-s">"*"</span>).alias(<span class="c-s">"trips"</span>),
+             F.round(F.avg(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"avg_fare"</span>),
+             F.round(F.sum(<span class="c-s">"fare_amount"</span>), <span class="c-n">2</span>).alias(<span class="c-s">"revenue"</span>)))</code></pre>
+
+  <div class="callout warn">
+    <div class="co-title">API note</div>
+    <p>Depending on your runtime channel the import may be <code>from pyspark import pipelines as dp</code> (new, Spark 4.x standard) or <code>import dlt</code> with <code>@dlt.table</code> decorators (legacy, still widely shown in docs). The structure is identical — if one import fails, use the other. You can also write pipelines in pure SQL (<code>CREATE STREAMING TABLE</code> / <code>CREATE MATERIALIZED VIEW</code>).</p>
+  </div>
+
+  <h2>What you get for free</h2>
+  <ul>
+    <li><strong>Dependency DAG</strong> — the engine sees <code>silver</code> reads <code>bronze</code> and orders execution; you never write orchestration between layers.</li>
+    <li><strong>Incremental everything</strong> — streaming tables process only new data; materialized views refresh incrementally when the engine can prove it's safe.</li>
+    <li><strong>Quality dashboard</strong> — every expectation's pass/drop counts, per run, in the pipeline UI and queryable event log.</li>
+    <li><strong>Recovery</strong> — retries, and a <code>Full refresh</code> button that rebuilds everything from Bronze.</li>
+  </ul>
+  <p>References: <a href="https://docs.databricks.com/aws/en/ldp/" target="_blank">Spark Declarative Pipelines docs</a> · <a href="https://docs.databricks.com/aws/en/ldp/tutorial-pipelines" target="_blank">official ETL pipeline tutorial</a> · free Academy course: <a href="https://www.databricks.com/training/catalog/build-data-pipelines-with-lakeflow-spark-declarative-pipelines-1686" target="_blank">Build Data Pipelines with Lakeflow SDP</a>.</p>
+
+  <div class="lab">
+    <div class="lab-title">Lab</div>
+    <p>Just read and understand the code above — you'll deploy it step-by-step in Chapter 8. If you're impatient: <strong>Jobs &amp; Pipelines → Create → ETL pipeline</strong>, paste the code into the pipeline file, set default catalog <code>main</code> and schema <code>taxi_project</code>, and hit Run.</p>
+  </div>
+
+  <div class="markdone"><button onclick="toggleDone('ch5',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch4')"><div class="dir">← Previous</div><div class="ttl">Spark &amp; Medallion</div></a>
+    <a class="next" onclick="go('ch6')"><div class="dir">Next →</div><div class="ttl">Lakeflow Jobs</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 6 ================= -->
+<div class="page" id="page-ch6">
+<div class="container"><article>
+  <div class="kicker">Part 6 · Orchestration</div>
+  <h1>Lakeflow Jobs: Scheduling &amp; Production Workflows</h1>
+  <p class="article-sub">A pipeline that runs when you click a button isn't an application. Jobs make it run itself.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 6 · 60 min · hands-on</div></div>
+
+  <h2>What a Job is</h2>
+  <p>A <strong>Lakeflow Job</strong> (formerly "Workflows") is a DAG of tasks with a trigger. Tasks can be notebooks, pipelines, SQL queries/dashboard refreshes, Python scripts, dbt runs, or even other jobs. Triggers can be cron schedules, <strong>file arrival</strong> (run when new files land in a volume — pairs beautifully with Auto Loader), continuous, or manual/API.</p>
+  <p>Beyond the DAG you get: per-task retries, timeout and SLA alerts (email/Slack/webhooks), conditional tasks (<code>if/else</code>, run-if-failed cleanup), <code>for each</code> loops, task parameters, queueing, and run history with the exact notebook output of every run.</p>
+
+  <h2>The capstone's job design</h2>
+  <pre><code>Job: taxi_daily_refresh          trigger: daily 06:00 (or file-arrival on the volume)
+ ├─ Task 1  land_new_data        [Notebook]  simulates/receives new raw files
+ ├─ Task 2  run_pipeline         [Pipeline]  the Ch 5 declarative pipeline   (after 1)
+ └─ Task 3  refresh_dashboard    [Dashboard refresh]                          (after 2)
+     on_failure → email you</code></pre>
+
+  <div class="lab">
+    <div class="lab-title">Lab — build a two-task job</div>
+    <ol>
+      <li><strong>Jobs &amp; Pipelines → Create → Job</strong>. Name it <code>taxi_daily_refresh</code>.</li>
+      <li><strong>Task 1:</strong> type <em>Notebook</em>, point at your Ch 3 data-landing notebook.</li>
+      <li><strong>Task 2:</strong> type <em>Pipeline</em>, select your pipeline (once created in Ch 8), depends on Task 1.</li>
+      <li>Add a <strong>Schedule</strong> trigger (daily) — or try <strong>File arrival</strong> pointed at <code>/Volumes/main/taxi_project/raw_data/trips_csv</code>.</li>
+      <li>Set an email notification on failure. Run it once manually and inspect the run graph.</li>
+    </ol>
+  </div>
+
+  <div class="callout">
+    <div class="co-title">Production habits worth copying</div>
+    <ul>
+      <li>One job per business deliverable, not per notebook.</li>
+      <li>Parameterize environment (catalog/schema names) with job parameters so dev→prod is a config change.</li>
+      <li>For real teams: define jobs in code with <a href="https://docs.databricks.com/aws/en/dev-tools/bundles/" target="_blank">Databricks Asset Bundles</a> (YAML + CLI, CI/CD-friendly).</li>
+    </ul>
+  </div>
+  <p>Reference: <a href="https://docs.databricks.com/aws/en/jobs/" target="_blank">Lakeflow Jobs docs</a> · free Academy course: <a href="https://www.databricks.com/training/catalog/deploy-workloads-with-lakeflow-jobs-2528" target="_blank">Deploy Workloads with Lakeflow Jobs</a>.</p>
+
+  <div class="markdone"><button onclick="toggleDone('ch6',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch5')"><div class="dir">← Previous</div><div class="ttl">Lakeflow Declarative Pipelines</div></a>
+    <a class="next" onclick="go('ch7')"><div class="dir">Next →</div><div class="ttl">AI/BI Dashboards &amp; Genie</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 7 ================= -->
+<div class="page" id="page-ch7">
+<div class="container"><article>
+  <div class="kicker">Part 7 · Serving</div>
+  <h1>AI/BI Dashboards &amp; Genie</h1>
+  <p class="article-sub">The front end of your application: interactive dashboards for known questions, Genie for the questions nobody predicted.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 7 · 75 min · hands-on</div></div>
+
+  <h2>AI/BI Dashboards</h2>
+  <p>Databricks' built-in BI tool (formerly "Lakeview"). A dashboard has two tabs: <strong>Data</strong> — define datasets as SQL against your Gold tables — and <strong>Canvas</strong> — drag widgets (charts, counters, tables, filters) onto pages. The "AI" part is real: describe a chart in plain English and the assistant generates the SQL and visualization; line charts get one-click AI forecasting; viewers get cross-filtering and drill-through without you configuring anything.</p>
+
+  <h2>Genie spaces</h2>
+  <p>A <strong>Genie space</strong> is a curated natural-language interface over chosen tables. Business users ask "which pickup zones made the most money last week?" and Genie writes and runs the SQL, shows its reasoning, and charts the answer. You improve it by adding <em>instructions</em> (business definitions, synonyms, example queries) — treat curation as part of the product, not an afterthought.</p>
+
+  <div class="lab">
+    <div class="lab-title">Lab — build the dashboard (works now with Ch 4 prototypes, or Ch 8 pipeline outputs)</div>
+    <ol>
+      <li><strong>Dashboards → Create dashboard</strong>. In the <strong>Data</strong> tab, add a dataset:
+        <div class="codehead"><span>Dataset: hourly_kpis</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+        <pre><code><span class="c-k">SELECT</span> * <span class="c-k">FROM</span> main.taxi_project.gold_hourly_stats</code></pre>
+      </li>
+      <li>Add a second dataset <code>zone_kpis</code> from <code>gold_zone_stats</code>.</li>
+      <li>On the <strong>Canvas</strong>: add a <strong>counter</strong> (total trips), a <strong>line chart</strong> (trips by pickup_hour — try the AI forecast toggle), a <strong>bar chart</strong> (top 10 zones by revenue), and a <strong>date filter</strong> wired to pickup_hour.</li>
+      <li>Try the assistant: click the ✨ icon and type <em>"bar chart of avg_fare by pickup_zip, top 15"</em>.</li>
+      <li><strong>Publish</strong> the dashboard (top right) — published dashboards are shareable, viewers don't need edit rights.</li>
+      <li><strong>Genie:</strong> New → Genie space → add your two gold tables → ask <em>"What was the busiest hour?"</em>. Add an instruction like <em>"revenue means sum of fare_amount"</em> and see answers improve.</li>
+    </ol>
+  </div>
+
+  <p>References: <a href="https://docs.databricks.com/aws/en/dashboards/tutorials/create-dashboard" target="_blank">Create a dashboard tutorial</a> · <a href="https://docs.databricks.com/aws/en/genie/" target="_blank">Genie docs</a> · <a href="https://www.databricks.com/training/catalog/aibi-for-data-analysts-3643" target="_blank">Academy: AI/BI for Data Analysts</a> (free).</p>
+
+  <div class="markdone"><button onclick="toggleDone('ch7',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch6')"><div class="dir">← Previous</div><div class="ttl">Lakeflow Jobs</div></a>
+    <a class="next" onclick="go('ch8')"><div class="dir">Next →</div><div class="ttl">The End-to-End Build</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 8 ================= -->
+<div class="page" id="page-ch8">
+<div class="container"><article>
+  <div class="kicker">Part 8 · Capstone</div>
+  <h1>The End-to-End Build: NYC Taxi Analytics Platform</h1>
+  <p class="article-sub">Everything from Chapters 1–7, assembled in order, from a clean slate. Budget 3–4 focused hours.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 8 · the payoff</div></div>
+
+  <h2>Architecture recap</h2>
+  <pre><code>raw CSVs → Volume → [Pipeline: Auto Loader → bronze → silver(+expectations) → gold×2]
+                                     ↑ orchestrated by Lakeflow Job (daily / file-arrival)
+gold tables → AI/BI dashboard (published) + Genie space
+all objects in main.taxi_project, governed &amp; lineage-tracked by Unity Catalog</code></pre>
+
+  <h2>Stage 0 — Clean workspace (10 min)</h2>
+  <div class="codehead"><span>SQL Editor</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">CREATE SCHEMA IF NOT EXISTS</span> main.taxi_project;
+<span class="c-k">CREATE VOLUME IF NOT EXISTS</span> main.taxi_project.raw_data;</code></pre>
+
+  <h2>Stage 1 — Data generator notebook (20 min)</h2>
+  <p>Create a notebook named <code>01_land_raw_data</code>. It simulates a daily file drop — each run lands one new CSV of "today's" trips. This is Task 1 of your job.</p>
+  <div class="codehead"><span>01_land_raw_data</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+  <pre><code><span class="c-k">import</span> uuid
+<span class="c-k">from</span> pyspark.sql <span class="c-k">import</span> functions <span class="c-k">as</span> F
+
+VOL = <span class="c-s">"/Volumes/main/taxi_project/raw_data/trips_csv"</span>
+batch_id = uuid.uuid4().hex[:<span class="c-n">8</span>]
+
+<span class="c-c"># take a fresh random slice each run to simulate new data arriving</span>
+(spark.table(<span class="c-s">"samples.nyctaxi.trips"</span>)
+   .orderBy(F.rand())
+   .limit(<span class="c-n">5000</span>)
+   .coalesce(<span class="c-n">1</span>)
+   .write.mode(<span class="c-s">"append"</span>)
+   .option(<span class="c-s">"header"</span>, <span class="c-k">True</span>)
+   .csv(f<span class="c-s">"{VOL}/batch_{batch_id}"</span>))
+
+<span class="c-f">print</span>(f<span class="c-s">"Landed batch {batch_id}"</span>)</code></pre>
+  <div class="callout warn">
+    <div class="co-title">Adjust one thing</div>
+    <p>Because batches land in subfolders, the pipeline's Auto Loader path needs a glob: use <code>.load(f"{RAW}/*")</code> — or simply write all batches to the same folder with unique filenames. Either works; pick one and be consistent.</p>
+  </div>
+
+  <h2>Stage 2 — Create the pipeline (45 min)</h2>
+  <ol>
+    <li><strong>Jobs &amp; Pipelines → Create → ETL pipeline</strong>.</li>
+    <li>Default catalog: <code>main</code>, default schema: <code>taxi_project</code>.</li>
+    <li>In the pipeline editor create a file <code>transformations.py</code> and paste the full Chapter 5 code (bronze → silver → two golds).</li>
+    <li>Click <strong>Run pipeline</strong>. Watch the DAG render and execute: bronze fills, silver drops bad rows, golds materialize.</li>
+    <li>Open the run details → check each expectation's drop counts. Then run <code>01_land_raw_data</code> again and re-run the pipeline — observe that only the new batch is processed.</li>
+  </ol>
+
+  <h2>Stage 3 — Verify quality &amp; lineage (15 min)</h2>
+  <ul>
+    <li>Catalog Explorer → <code>silver_trips_dp</code> → <strong>Lineage</strong>: you should see volume → bronze → silver → golds, auto-captured.</li>
+    <li>Sanity SQL:
+      <div class="codehead"><span>SQL</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code><span class="c-k">SELECT</span> (<span class="c-k">SELECT</span> count(*) <span class="c-k">FROM</span> main.taxi_project.bronze_trips_dp) <span class="c-k">AS</span> bronze,
+       (<span class="c-k">SELECT</span> count(*) <span class="c-k">FROM</span> main.taxi_project.silver_trips_dp) <span class="c-k">AS</span> silver,
+       (<span class="c-k">SELECT</span> count(*) <span class="c-k">FROM</span> main.taxi_project.gold_hourly_stats) <span class="c-k">AS</span> gold_hours;</code></pre>
+    </li>
+  </ul>
+
+  <h2>Stage 4 — Orchestrate (30 min)</h2>
+  <p>Build the job exactly as designed in Chapter 6: Task 1 = <code>01_land_raw_data</code> notebook, Task 2 = the pipeline (depends on 1), daily schedule or file-arrival trigger, failure email. Run it end-to-end once and read the run graph.</p>
+
+  <h2>Stage 5 — Dashboard &amp; Genie (60 min)</h2>
+  <p>Follow the Chapter 7 lab against <code>gold_hourly_stats</code> and <code>gold_zone_stats</code>. Publish the dashboard. Create the Genie space with both gold tables plus <code>silver_trips_dp</code>, add two or three instructions, and stress-test it with awkward questions.</p>
+
+  <h2>Stage 6 — Break it on purpose (30 min, the best part)</h2>
+  <ul>
+    <li>Hand-craft a CSV with negative fares, upload it to the volume, run the job: watch expectations drop the rows and log the violations.</li>
+    <li>Add a bogus column to a CSV: find it in <code>_rescued_data</code>.</li>
+    <li>Delete a gold table and click <strong>Full refresh</strong> on the pipeline: watch it rebuild from Bronze.</li>
+  </ul>
+
+  <div class="lab">
+    <div class="lab-title">Definition of done</div>
+    <ul>
+      <li>One command (job run) takes new raw files all the way to a refreshed published dashboard.</li>
+      <li>Quality violations are visible in pipeline metrics, not silently corrupting Gold.</li>
+      <li>Lineage graph shows the complete flow.</li>
+      <li>A non-engineer could answer questions via your Genie space.</li>
+    </ul>
+    <p style="margin-top:10px"><strong>That's an end-to-end Databricks application.</strong> Screenshot the lineage graph — it's your trophy.</p>
+  </div>
+
+  <div class="markdone"><button onclick="toggleDone('ch8',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch7')"><div class="dir">← Previous</div><div class="ttl">AI/BI Dashboards &amp; Genie</div></a>
+    <a class="next" onclick="go('ch9')"><div class="dir">Next →</div><div class="ttl">Where to Go Next</div></a>
+  </div>
+</article></div>
+</div>
+
+<!-- ================= CHAPTER 9 ================= -->
+<div class="page" id="page-ch9">
+<div class="container"><article>
+  <div class="kicker">Part 9 · Beyond</div>
+  <h1>Where to Go Next: MLflow, Certifications &amp; the Resource Vault</h1>
+  <p class="article-sub">Extensions to the capstone, credentials worth having, and every link in one place.</p>
+  <div class="byline"><div class="avatar">DH</div><div><strong style="color:var(--text)">The Databricks Handbook</strong><br>Chapter 9 · reference</div></div>
+
+  <h2>Extension 1 — Add an ML layer</h2>
+  <p>Your Silver table is a ready-made training set. The natural next project: predict <code>fare_amount</code> from distance, duration, and zones. The Databricks pieces: <strong>MLflow</strong> (experiment tracking + model registry in Unity Catalog), <strong>Feature Engineering</strong>, and <strong>Model Serving</strong> endpoints. Start here: <a href="https://docs.databricks.com/aws/en/mlflow/" target="_blank">MLflow on Databricks</a> · <a href="https://docs.databricks.com/aws/en/machine-learning/" target="_blank">ML docs home</a>.</p>
+
+  <h2>Extension 2 — Build an app on top</h2>
+  <p><strong>Databricks Apps</strong> lets you deploy Streamlit/Dash/Gradio apps directly on the platform, reading your gold tables — a real product UI instead of a dashboard. See <a href="https://docs.databricks.com/aws/en/dev-tools/databricks-apps/" target="_blank">Databricks Apps docs</a>.</p>
+
+  <h2>Extension 3 — Engineering rigor</h2>
+  <ul>
+    <li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/" target="_blank">Asset Bundles</a> — pipelines/jobs as YAML, deployed via CLI, versioned in git.</li>
+    <li><a href="https://docs.databricks.com/aws/en/repos/" target="_blank">Git folders</a> — connect your workspace to GitHub.</li>
+    <li><a href="https://docs.databricks.com/aws/en/dev-tools/cli/" target="_blank">Databricks CLI</a> + <a href="https://docs.databricks.com/aws/en/dev-tools/vscode-ext/" target="_blank">VS Code extension</a> — develop locally, run on Databricks.</li>
+  </ul>
+
+  <h2>Certifications</h2>
+  <table>
+    <tr><th>Cert</th><th>For</th><th>After this series you are…</th></tr>
+    <tr><td><strong>Databricks Certified Data Engineer Associate</strong></td><td>Pipelines, Delta, UC, jobs</td><td>~80% prepared — review docs + practice exam</td></tr>
+    <tr><td><strong>Data Analyst Associate</strong></td><td>SQL, dashboards, Genie</td><td>Well on your way</td></tr>
+    <tr><td><strong>Data Engineer Professional</strong></td><td>Advanced modeling, streaming, ops</td><td>Next milestone after 6+ months practice</td></tr>
+  </table>
+  <p>Details: <a href="https://www.databricks.com/learn/certification" target="_blank">Certification home</a>. Tip: the community runs <a href="https://community.databricks.com/t5/learning-events/self-paced-learning-festival-09-january-30-january-2026/ev-p/141503" target="_blank">Learning Festivals</a> several times a year with 50% certification discounts for completing free self-paced paths.</p>
+
+  <h2>The Resource Vault</h2>
+  <h3>Official &amp; free</h3>
+  <ul>
+    <li><a href="https://docs.databricks.com" target="_blank">Documentation</a> — genuinely good; the tutorials are underrated.</li>
+    <li><a href="https://www.databricks.com/learn/training/home" target="_blank">Databricks Academy</a> — free self-paced courses: <a href="https://www.databricks.com/training/catalog/get-started-with-databricks-for-data-engineering-2521" target="_blank">Get Started with Data Engineering</a>, <a href="https://www.databricks.com/training/catalog/data-engineering-with-databricks-911" target="_blank">Data Engineering with Databricks</a>, and the Lakeflow courses linked in Ch 3/5/6.</li>
+    <li><a href="https://www.databricks.com/resources/demos" target="_blank">Databricks demos</a> (<code>dbdemos</code>) — installable, runnable demo notebooks for nearly every feature.</li>
+    <li><a href="https://community.databricks.com" target="_blank">Community forum</a> and <a href="https://community.databricks.com/t5/learning-paths/ct-p/databricks-learning-paths" target="_blank">community learning paths</a>.</li>
+    <li><a href="https://www.databricks.com/blog" target="_blank">Databricks blog</a> — feature announcements land here first.</li>
+  </ul>
+  <h3>Books &amp; deeper theory</h3>
+  <ul>
+    <li><em>Learning Spark, 2nd ed.</em> — free PDF from Databricks; the Spark refresher.</li>
+    <li><em>Delta Lake: The Definitive Guide</em> (O'Reilly) — free ebook via Databricks; deep Delta internals.</li>
+    <li><a href="https://docs.databricks.com/aws/en/lakehouse-architecture/" target="_blank">Well-Architected Lakehouse</a> — the "how to do it right at scale" guide.</li>
+  </ul>
+  <h3>Staying current</h3>
+  <ul>
+    <li><a href="https://docs.databricks.com/aws/en/release-notes/" target="_blank">Release notes</a> — the platform moves fast; skim monthly.</li>
+    <li>Data + AI Summit keynotes (free on YouTube) — the annual roadmap dump, each June.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="co-title">You made it</div>
+    <p>You've built what most "Databricks experience" on a résumé actually means: governed ingestion, a declarative quality-enforced medallion pipeline, orchestration, and a served analytics product. Rebuild it once from memory and it's yours forever.</p>
+  </div>
+
+  <div class="markdone"><button onclick="toggleDone('ch9',this)">✓ Mark chapter complete</button></div>
+  <div class="pager">
+    <a onclick="go('ch8')"><div class="dir">← Previous</div><div class="ttl">The End-to-End Build</div></a>
+    <a class="next" onclick="go('home')"><div class="dir">↑</div><div class="ttl">Back to curriculum</div></a>
+  </div>
+</article></div>
+</div>
+
+<footer>
+  Built as a free community tutorial · Not affiliated with Databricks, Inc. ·
+  <a href="https://docs.databricks.com" target="_blank">Official docs</a> ·
+  <a href="https://community.databricks.com" target="_blank">Community forum</a>
+</footer>
+
+<script>
+const CHAPTERS = [
+ {id:'ch1',kicker:'Part 1 · Setup',title:'Your Free Lakehouse in 10 Minutes',desc:'Sign up for Databricks Free Edition, tour the workspace, and run your first serverless query.',time:'30 min'},
+ {id:'ch2',kicker:'Part 2 · Foundations',title:'The Lakehouse, Delta Lake & Unity Catalog',desc:'The three ideas everything else is built on — and the Delta internals (transaction log, time travel, liquid clustering) that make it work.',time:'90 min'},
+ {id:'ch3',kicker:'Part 3 · Ingestion',title:'Getting Data In: Volumes, Auto Loader & Lakeflow Connect',desc:'Land raw files and ingest them incrementally — the Bronze layer of your project starts here.',time:'75 min'},
+ {id:'ch4',kicker:'Part 4 · Transformation',title:'Spark on Databricks & the Medallion Architecture',desc:'Notebooks, Databricks-flavored Spark, and Bronze→Silver→Gold design done properly.',time:'90 min'},
+ {id:'ch5',kicker:'Part 5 · Pipelines',title:'Lakeflow Declarative Pipelines (the artist formerly known as DLT)',desc:'Streaming tables, materialized views, and expectations — declare the pipeline, let Databricks run it.',time:'2 hrs'},
+ {id:'ch6',kicker:'Part 6 · Orchestration',title:'Lakeflow Jobs: Scheduling & Production Workflows',desc:'Turn notebooks and pipelines into a scheduled, monitored, multi-task production job.',time:'60 min'},
+ {id:'ch7',kicker:'Part 7 · Serving',title:'AI/BI Dashboards & Genie',desc:'Build the front end: an interactive dashboard plus a natural-language Genie space over your Gold tables.',time:'75 min'},
+ {id:'ch8',kicker:'Part 8 · Capstone',title:'The End-to-End Build: NYC Taxi Analytics Platform',desc:'Assemble everything into one application — complete, copy-pasteable walkthrough.',time:'3–4 hrs'},
+ {id:'ch9',kicker:'Part 9 · Beyond',title:'Where to Go Next: MLflow, Certifications & Resource Vault',desc:'Add an ML layer, get certified, and bookmark the best free resources.',time:'browse'},
+];
+function renderCards(){
+  const done = JSON.parse(localStorage.getItem('dbxdone')||'[]');
+  document.getElementById('cards').innerHTML = CHAPTERS.map((c,i)=>`
+    <div class="card ${done.includes(c.id)?'done':''}" onclick="go('${c.id}')">
+      <div class="card-num">0${i+1}</div>
+      <div class="card-body">
+        <div class="card-kicker">${c.kicker}</div>
+        <div class="card-title">${c.title}</div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-meta"><span>⏱ ${c.time}</span><span class="card-check">✅ Completed</span></div>
+      </div>
+    </div>`).join('');
+}
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el=document.getElementById('page-'+id);
+  if(el){el.classList.add('active');window.scrollTo(0,0);location.hash=id;}
+  if(id==='home')renderCards();
+}
+function toggleDone(id,btn){
+  let done=JSON.parse(localStorage.getItem('dbxdone')||'[]');
+  if(done.includes(id)){done=done.filter(x=>x!==id);btn.classList.remove('done');btn.textContent='✓ Mark chapter complete';}
+  else{done.push(id);btn.classList.add('done');btn.textContent='✅ Completed — nice work';}
+  localStorage.setItem('dbxdone',JSON.stringify(done));
+}
+function copyCode(btn){
+  const pre=btn.closest('.codehead').nextElementSibling;
+  navigator.clipboard.writeText(pre.innerText).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1500)});
+}
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  const pct=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;
+  document.getElementById('progressbar').style.width=pct+'%';
+});
+window.addEventListener('DOMContentLoaded',()=>{
+  renderCards();
+  const hash=location.hash.replace('#','');
+  if(hash && document.getElementById('page-'+hash)) go(hash);
+  // restore done buttons
+  const done=JSON.parse(localStorage.getItem('dbxdone')||'[]');
+  done.forEach(id=>{const b=document.querySelector(`#page-${id} .markdone button`);if(b){b.classList.add('done');b.textContent='✅ Completed — nice work';}});
+});
+</script>
+</body>
+</html>
